@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>eFX Market-Making Analytics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- plotly served from a stable CDN; no npm/node required for Phase 7 -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --toxic: #f87171;
+      --neutral: #94a3b8;
+      --benign: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 4px 0; font-size: 22px; }
+    .subtitle { color: var(--muted); margin-bottom: 16px; font-size: 13px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .panel {
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid #334155;
+    }
+    .panel h2 { margin: 0 0 8px 0; font-size: 14px; color: var(--accent); font-weight: 600; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--panel); padding: 10px 12px; border-radius: 6px; border: 1px solid #334155; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 18px; font-weight: 600; margin-top: 2px; }
+    .kpi-value.pos { color: var(--benign); }
+    .kpi-value.neg { color: var(--toxic); }
+    .full { grid-column: span 2; }
+    .controls { margin-bottom: 10px; font-size: 12px; }
+    .controls label { color: var(--muted); margin-right: 6px; }
+    .controls input { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 3px 6px; border-radius: 4px; width: 70px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #334155; }
+    th { color: var(--muted); font-weight: 500; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .seg-toxic { color: var(--toxic); font-weight: 600; }
+    .seg-neutral { color: var(--neutral); }
+    .seg-benign { color: var(--benign); font-weight: 600; }
+    .plot { height: 280px; }
+    .plot-tall { height: 340px; }
+  </style>
+</head>
+<body>
+
+  <h1>eFX Market-Making Analytics</h1>
+  <div class="subtitle">Simulated EURUSD session • mark-out is the post-fill mid drift signed from the maker's perspective</div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Trades</div><div class="kpi-value" id="kpi-trades">—</div></div>
+    <div class="kpi"><div class="kpi-label">Realized P&L</div><div class="kpi-value" id="kpi-realized">—</div></div>
+    <div class="kpi"><div class="kpi-label">Unrealized P&L</div><div class="kpi-value" id="kpi-unrealized">—</div></div>
+    <div class="kpi"><div class="kpi-label">Total P&L</div><div class="kpi-value" id="kpi-total">—</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel full">
+      <h2>Mid + MTM P&L</h2>
+      <div id="plot-pnl" class="plot-tall"></div>
+    </div>
+    <div class="panel">
+      <h2>Inventory (M EUR)</h2>
+      <div id="plot-inv" class="plot"></div>
+    </div>
+    <div class="panel">
+      <h2>Mark-out heatmap (avg bps, clients × horizons)</h2>
+      <div id="plot-mo" class="plot"></div>
+    </div>
+    <div class="panel">
+      <h2>
+        Skewed quote curve
+        <span class="controls" style="float:right; font-weight: 400;">
+          <label>aggressiveness (pips)</label>
+          <input id="ctrl-agg" type="number" step="0.1" min="0" max="5" value="1.0" />
+        </span>
+      </h2>
+      <div id="plot-skew" class="plot"></div>
+    </div>
+    <div class="panel">
+      <h2>Skew sweep (P&L vs inventory std-dev)</h2>
+      <div id="plot-sweep" class="plot"></div>
+    </div>
+    <div class="panel full">
+      <h2>Client segmentation @ 5s horizon</h2>
+      <table id="tbl-clients">
+        <thead><tr>
+          <th>Client</th><th>Trades</th><th>Total size</th>
+          <th>Mark-out 1s (bps)</th><th>5s (bps)</th><th>30s (bps)</th><th>60s (bps)</th>
+          <th>Total $ 60s</th><th>Segment</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
