@@ -1,6 +1,6 @@
 # eFX Market-Making Analytics
 
-**[Live demo →](https://quantmaverick.github.io/efx-market-making-analytics/)**
+**[Live demo →](https://jothamteo.github.io/efx-market-making-analytics/)**
 
 A full-stack analytics dashboard demonstrating how an electronic FX
 market-maker thinks about inventory, P&L, and client flow toxicity.
