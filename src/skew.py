@@ -81,31 +81,76 @@ def skewed_fill_price(
     raise ValueError(f"unknown side: {side!r}")
 
 
-def apply_skew_to_trades(trades: pd.DataFrame, cfg: SkewConfig) -> pd.DataFrame:
-    """Re-price an existing trade tape under a given skew configuration.
+def apply_skew_to_trades(
+    trades: pd.DataFrame,
+    cfg: SkewConfig,
+    *,
+    fill_sensitivity: float = 0.5,
+    seed: int | None = 0,
+) -> pd.DataFrame:
+    """Re-play a trade tape under a SkewConfig.
 
-    Walks fills in order, recomputes inventory as we go, and overwrites
-    fill_price with the price the client would have crossed at given the
-    inventory at the moment of arrival.
+    Two mechanisms:
+      1. Re-prices each fill at the current SKEWED bid/ask.
+      2. Probabilistically drops "adverse" arrivals: when the skew is
+         unfavourable for a side (e.g. maker is long -> client SELL is
+         priced worse), that client has a reduced probability of executing.
 
-    Note: this assumes the *arrival sequence* of trades is independent of the
-    skew (clients still come in the same order with the same desired sides).
-    A more realistic model would also let skew affect arrival probabilities;
-    we keep this simple for the dashboard's backtest harness.
+    The drop model is:
+        adverse_side_for_maker = "sell" if skew < 0 else "buy" (or "neither")
+        p_execute(adverse_side) = max(0, 1 - fill_sensitivity * |skew| / cfg.aggressiveness)
+        p_execute(other_side)   = 1.0
+
+    When `cfg.aggressiveness == 0` the formula collapses to p_execute = 1
+    everywhere and every arrival fills — identical to the Phase 1-3 tape.
     """
     out = trades.copy().sort_values("timestamp").reset_index(drop=True)
+    rng = np.random.default_rng(seed)
+
     new_fill: list[float] = []
-    new_inv: list[float] = []
+    inv_before: list[float] = []
+    inv_after: list[float] = []
+    kept: list[bool] = []
     inv = 0.0
+
+    agg = float(cfg.aggressiveness)
     for _, row in out.iterrows():
-        px = skewed_fill_price(float(row["mid_at_fill"]), inv, str(row["side"]), cfg)
-        new_fill.append(px)
-        # Update inventory based on this fill (maker-signed)
-        delta = -float(row["size"]) if row["side"] == "buy" else float(row["size"])
-        inv += delta
-        new_inv.append(inv)
+        s = float(quote_skew(inv, cfg))
+        side = str(row["side"])
+        size = float(row["size"])
+
+        # Decide whether the client crosses at the skewed quote
+        if agg <= 0.0:
+            p_exec = 1.0
+        else:
+            # `unfavourable` if the client side is the same as the side the
+            # maker is widening on (long -> ask is cheap (encourage buys);
+            # sell side is widened (discourage sells)). Long skew is NEGATIVE.
+            is_unfavourable = (side == "sell" and s < 0) or (side == "buy" and s > 0)
+            if is_unfavourable:
+                # p_drop scales with ABSOLUTE skew relative to half-spread:
+                # one half-spread of skew at sensitivity=1.0 drops the trade.
+                p_exec = max(0.0, 1.0 - fill_sensitivity * abs(s) / cfg.half_spread)
+            else:
+                p_exec = 1.0
+
+        if rng.random() <= p_exec:
+            px = skewed_fill_price(float(row["mid_at_fill"]), inv, side, cfg)
+            new_fill.append(px)
+            inv_before.append(inv)
+            inv += (-size if side == "buy" else +size)
+            inv_after.append(inv)
+            kept.append(True)
+        else:
+            # Trade did NOT execute under this skew setting
+            new_fill.append(np.nan)
+            inv_before.append(inv)
+            inv_after.append(inv)
+            kept.append(False)
+
     out["fill_price"] = new_fill
-    out["inventory_before_fill"] = [v - (-row["size"] if row["side"] == "buy" else row["size"])
-                                    for v, (_, row) in zip(new_inv, out.iterrows())]
-    out["inventory_after_fill"] = new_inv
-    return out
+    out["inventory_before_fill"] = inv_before
+    out["inventory_after_fill"] = inv_after
+    out["executed"] = kept
+    # Drop rejected rows so downstream analytics only see real fills
+    return out[out["executed"]].drop(columns=["executed"]).reset_index(drop=True)
