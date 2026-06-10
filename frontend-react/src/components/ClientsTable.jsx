@@ -6,6 +6,7 @@ export default function ClientsTable({ clients }) {
   return (
     <div className="panel full">
       <h2>Client segmentation @ {clients.horizon_sec}s horizon</h2>
+      <div className="table-scroll">
       <table>
         <thead>
           <tr>
@@ -30,6 +31,7 @@ export default function ClientsTable({ clients }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

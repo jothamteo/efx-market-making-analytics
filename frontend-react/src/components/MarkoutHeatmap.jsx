@@ -23,7 +23,13 @@ export default function MarkoutHeatmap({ markout }) {
           textfont: { size: 11, color: "#f1f5f9" },
           colorbar: { title: "bps" },
         }]}
-        layout={{ ...plotTheme, autosize: true }}
+        layout={{
+          ...plotTheme,
+          xaxis: { ...plotTheme.xaxis, type: "category", title: "horizon" },
+          yaxis: { ...plotTheme.yaxis, type: "category" },
+          margin: { l: 60, r: 20, t: 24, b: 40 },
+          autosize: true,
+        }}
         config={plotConfig}
         useResizeHandler
       />

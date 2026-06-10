@@ -15,14 +15,18 @@ export default function SweepPanel({ sweep }) {
           text: sweep.runs.map(r => r.label),
           mode: "markers+text",
           type: "scatter",
-          marker: { size: 14, color: "#38bdf8" },
-          textposition: "top right",
-          textfont: { color: "#e2e8f0" },
+          marker: { size: 12, color: "#38bdf8" },
+          // Stagger label positions so overlapping points stay legible on narrow screens
+          textposition: sweep.runs.map((_, i) =>
+            ["top center", "bottom right", "top right", "bottom center", "top left"][i % 5]),
+          textfont: { color: "#e2e8f0", size: 11 },
+          cliponaxis: false,
         }]}
         layout={{
           ...plotTheme,
           xaxis: { ...plotTheme.xaxis, title: "inventory std-dev (M EUR)" },
           yaxis: { ...plotTheme.yaxis, title: "total P&L ($)" },
+          margin: { l: 60, r: 30, t: 30, b: 44 },
           autosize: true,
         }}
         config={plotConfig}

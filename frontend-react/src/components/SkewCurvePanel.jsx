@@ -30,7 +30,7 @@ export default function SkewCurvePanel() {
 
   return (
     <div className="panel">
-      <h2 style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <h2 className="panel-head-stack">
         <span>Skewed quote curve</span>
         <span className="controls">
           <label>aggressiveness (pips)</label>

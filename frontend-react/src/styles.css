@@ -46,3 +46,21 @@ th:first-child, td:first-child { text-align: left; }
 .seg-neutral { color: var(--neutral); }
 .seg-benign { color: var(--benign); font-weight: 600; }
 .error-banner { background: #7f1d1d; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.panel-head-stack { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+
+@media (max-width: 768px) {
+  body { padding: 8px; }
+  h1 { font-size: 18px; }
+  .subtitle { font-size: 12px; margin-bottom: 10px; }
+  .grid { grid-template-columns: 1fr; gap: 8px; }
+  .full { grid-column: span 1; }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+  .kpi { padding: 8px 10px; }
+  .kpi-value { font-size: 16px; }
+  .panel { padding: 8px; }
+  .panel h2 { font-size: 13px; margin-bottom: 6px; }
+  table { font-size: 11px; min-width: 560px; }
+  th, td { padding: 4px 6px; }
+  .controls input { width: 56px; }
+}
